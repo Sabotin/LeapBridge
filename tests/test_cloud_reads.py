@@ -551,6 +551,57 @@ class ExtrasTests(unittest.TestCase):
         self.assertEqual(car["software"]["reason"], "shared_account")
         self.assertTrue(car["permissions"]["shared"])
 
+    def test_shared_cars_never_ask_for_the_charging_history(self):
+        # The cloud gives charging records to the owner's account only.
+        shared = api.Vehicle(VIN, "synthetic-car", "T03", "Owner", True)
+        self.client.get_vehicle_list = Mock(return_value=[shared])
+        car = self.poll()["vehicles"][VIN]
+        self.assertEqual(self.cloud.count(CHARGING), 0)
+        labels = [call.args[0] for call in self.client._fetch_optional_read.call_args_list]
+        self.assertNotIn("charging daily detail", labels)
+        self.assertIsNone(car["cloud_charging"]["sessions"])
+        self.assertEqual(car["cloud_charging"]["status"], "owner_only")
+        self.assertIsNone(car["cloud_charging"]["error"])
+
+    def test_the_owner_reads_the_charging_history_every_poll_and_hourly(self):
+        car = self.poll()["vehicles"][VIN]
+        labels = [call.args[0] for call in self.client._fetch_optional_read.call_args_list]
+        self.assertIn("charging daily detail", labels)
+        self.assertEqual(self.cloud.count(CHARGING), 1)
+        self.assertEqual(car["cloud_charging"]["status"], "ok")
+        self.assertIsNone(car["cloud_charging"]["error"])
+
+    def test_an_empty_charging_history_says_the_cloud_had_none(self):
+        self.cloud.answers[CHARGING] = {"list": []}
+        car = self.poll()["vehicles"][VIN]
+        self.assertEqual(car["cloud_charging"]["sessions"], [])
+        self.assertEqual(car["cloud_charging"]["status"], "empty")
+
+    def test_a_refused_charging_history_keeps_the_cloud_answer(self):
+        self.cloud.fail[CHARGING] = (10003, "TOKEN_VERIFY_FAILED")
+        car = self.poll()["vehicles"][VIN]
+        self.assertIsNone(car["cloud_charging"]["sessions"])
+        self.assertEqual(car["cloud_charging"]["status"], "refused")
+        self.assertEqual(car["cloud_charging"]["error"],
+                         {"code": 10003, "message": "TOKEN_VERIFY_FAILED", "http_status": 200})
+        # Read again after the retry delay, not on every poll.
+        self.poll()
+        self.assertEqual(self.cloud.count(CHARGING), 1)
+        # A later good answer clears it.
+        self.cloud.fail.clear()
+        self.client.invalidate_extras("charging_history")
+        car = self.poll()["vehicles"][VIN]
+        self.assertEqual(car["cloud_charging"]["status"], "ok")
+        self.assertEqual(len(car["cloud_charging"]["sessions"]), 1)
+
+    def test_a_history_read_that_never_answered_is_unavailable(self):
+        budget = api.EXTRAS_BUDGET_SECONDS
+        self.addCleanup(setattr, api, "EXTRAS_BUDGET_SECONDS", budget)
+        api.EXTRAS_BUDGET_SECONDS = -1
+        car = self.poll()["vehicles"][VIN]
+        self.assertEqual(self.cloud.count(CHARGING), 0)
+        self.assertEqual(car["cloud_charging"]["status"], "unavailable")
+
     def test_pending_invitation_is_public_in_data_and_private_on_the_client(self):
         self.cloud.answers[INVITES] = [
             {"shareUserid": "owner-77", "carCode": "INVITED-VIN-777777", "carType": "B10",

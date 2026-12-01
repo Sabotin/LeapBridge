@@ -179,6 +179,18 @@ class ChargeRecordTests(unittest.TestCase):
         self.assertIsNone(record["lon"])
         self.assertEqual(ce.normalize_charge_records(None), [])
 
+    def test_the_cloud_names_the_type_slow_or_fast(self) -> None:
+        # The cloud sends "SLOW" / "FAST" (seen with leapmotor-api); "1" / "2" stay understood.
+        kinds = {"SLOW": "ac", "FAST": "dc", " fast ": "dc", "slow": "ac", "1": "ac", 2: "dc",
+                 "": None, None: None, "UNKNOWN": None}
+        for index, (raw, expected) in enumerate(kinds.items()):
+            start = 1_780_000_000_000 + index * 10_000_000
+            records = ce.normalize_charge_records([
+                {"chargeGunStartTs": start, "chargeGunEndTs": start + 3_600_000,
+                 "chargeType": raw, "chargeInEnergy": 10},
+            ])
+            self.assertEqual(records[0]["type"], expected, raw)
+
 
 class DailyRowTests(unittest.TestCase):
     def test_rows_are_reduced_and_sorted(self) -> None:

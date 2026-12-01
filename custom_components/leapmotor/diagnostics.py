@@ -161,6 +161,8 @@ def _extras_summary(vehicle_data: dict[str, Any]) -> dict[str, Any]:
         },
         "inbox_messages": len(inbox.get("messages") or []),
         "cloud_charging_sessions": len(sessions) if isinstance(sessions, list) else None,
+        "cloud_charging_status": charging.get("status"),
+        "cloud_charging_error": charging.get("error"),
         "schedules": {
             kind: (len(entries) if isinstance(entries, list) else None)
             for kind, entries in schedules.items()

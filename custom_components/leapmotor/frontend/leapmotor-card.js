@@ -9,7 +9,7 @@
  * setup is needed. Add the card with:  type: custom:leapmotor-card
  */
 
-const CARD_VERSION = "1.3.5";
+const CARD_VERSION = "1.3.6";
 const MODULE_BASE = new URL(".", import.meta.url);
 
 /* ------------------------------------------------------------------ */
@@ -278,6 +278,9 @@ Object.assign(STRINGS.en, {
   thisCharge: "This charge", soFar: "{x} so far",
   priceNone: "To see what charging costs, enter your price per kWh: Settings → Devices & services → Leapmotor → Configure.",
   priceTier: "{tier}: no price per kWh yet. Enter it under Settings → Devices & services → Leapmotor → Configure.",
+  chOwnerOnly: "The Leapmotor cloud gives the charging history only to the owner's account, not to an account the car is shared with.",
+  chRefused: "The Leapmotor cloud refused the charging history{x}.", chCode: "code {x}",
+  chNone: "The Leapmotor cloud returned no charging sessions.",
   swTitle: "Car software", swUpToDate: "Up to date", swUpdate: "Update available", swInstalled: "Installed {v}",
   swNew: "Version {v} is ready to install in the car", swSince: "since {d}", swNotes: "What is new",
   swOwnerOnly: "The Leapmotor cloud only gives the software version to the owner's account.",
@@ -347,6 +350,9 @@ Object.assign(STRINGS.sl, {
   thisCharge: "To polnjenje", soFar: "{x} do zdaj",
   priceNone: "Za ceno polnjenja vnesi svojo ceno na kWh: Nastavitve → Naprave in storitve → Leapmotor → Konfiguriraj.",
   priceTier: "{tier}: cena na kWh še ni vnesena. Vnesi jo pod Nastavitve → Naprave in storitve → Leapmotor → Konfiguriraj.",
+  chOwnerOnly: "Oblak Leapmotor da zgodovino polnjenja samo lastnikovemu računu, ne računu, s katerim je avto deljen.",
+  chRefused: "Oblak Leapmotor je zavrnil zgodovino polnjenja{x}.", chCode: "koda {x}",
+  chNone: "Oblak Leapmotor ni vrnil nobenega polnjenja.",
   swTitle: "Programska oprema avta", swUpToDate: "Posodobljeno", swUpdate: "Na voljo je posodobitev", swInstalled: "Nameščena {v}",
   swNew: "Različica {v} je pripravljena za namestitev v avtu", swSince: "od {d}", swNotes: "Kaj je novega",
   swOwnerOnly: "Oblak Leapmotor različico programske opreme pokaže samo lastnikovemu računu.",
@@ -416,6 +422,9 @@ Object.assign(STRINGS.de, {
   thisCharge: "Diese Ladung", soFar: "{x} bisher",
   priceNone: "Für die Ladekosten deinen Preis pro kWh eintragen: Einstellungen → Geräte & Dienste → Leapmotor → Konfigurieren.",
   priceTier: "{tier}: noch kein Preis pro kWh. Eintragen unter Einstellungen → Geräte & Dienste → Leapmotor → Konfigurieren.",
+  chOwnerOnly: "Die Leapmotor-Cloud gibt die Ladehistorie nur an das Konto des Besitzers, nicht an ein Konto, mit dem das Auto geteilt ist.",
+  chRefused: "Die Leapmotor-Cloud hat die Ladehistorie verweigert{x}.", chCode: "Code {x}",
+  chNone: "Die Leapmotor-Cloud hat keine Ladevorgänge geliefert.",
   swTitle: "Fahrzeugsoftware", swUpToDate: "Aktuell", swUpdate: "Update verfügbar", swInstalled: "Installiert {v}",
   swNew: "Version {v} kann im Auto installiert werden", swSince: "seit {d}", swNotes: "Was ist neu",
   swOwnerOnly: "Die Leapmotor-Cloud nennt die Softwareversion nur dem Konto des Besitzers.",
@@ -772,6 +781,8 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const objs = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : []);
 /** A number from an attribute, or null (null and "" are not 0). */
 const fnum = (value) => (value != null && value !== "" && isFinite(Number(value)) ? Number(value) : null);
+/** AC or DC from the cloud's charge type ("SLOW" / "FAST", older "1" / "2"); nothing for anything else. */
+const chargeKind = (value) => ({ SLOW: "AC", 1: "AC", AC: "AC", FAST: "DC", 2: "DC", DC: "DC" })[String(value ?? "").trim().toUpperCase()] || null;
 const f1 = (n) => (Math.round(n * 10) / 10).toString();
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -1733,6 +1744,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .stat b.money{color:var(--lm-amber-2)}
 .pricehint{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:11px 13px;border-radius:13px;font-size:13px;line-height:1.45;color:var(--lm-soft);background:rgba(246,168,35,.06);border:1px dashed rgba(246,168,35,.38)}
 .pricehint .ic{width:18px;height:18px;flex:none;color:var(--lm-amber-2);margin-top:1px}
+.chnote{display:flex;gap:9px;align-items:flex-start;margin:0 0 12px;padding:9px 12px;border-radius:12px;font-size:12.5px;line-height:1.45;color:var(--lm-muted);background:rgba(148,163,184,.07);border:1px solid rgba(148,163,184,.16)}
+.chnote .ic{width:17px;height:17px;flex:none;margin-top:1px}
 .cnone{margin-top:14px;padding:12px 14px;border-radius:13px;font-size:13.5px;color:var(--lm-muted);background:rgba(255,255,255,.025);border:1px dashed var(--lm-line)}
 
 /* ---------- battery & efficiency ---------- */
@@ -3941,7 +3954,7 @@ class LeapmotorCard extends HTMLElement {
       about = { ...la, energy_kwh: first.kwh, cost: first.cost };
     } else if (this._v("lastCharge") != null) {
       first = { key: "lastCharge", label: t("lastSession"), kwh: this._v("lastCharge"), cost: null,
-        bits: [this._s("lastCharge")?.attributes?.charge_type] };
+        bits: [chargeKind(this._s("lastCharge")?.attributes?.charge_type)] };
     }
     const hint = this._priceHintHtml(about);
     if (!first && !monthE) {
@@ -5433,9 +5446,13 @@ class LeapmotorCard extends HTMLElement {
     // Without sessions from the cloud (a T03 may have none), the ones recorded here.
     const local = cloud.length ? [] : this._recordedSessions();
     const sessions = cloud.length ? cloud : local;
-    const meta = !cloud.length && local.length ? t("chMetaLocal") : a.window_days ? t("chMeta", { n: a.window_days }) : "";
+    const meta = cloud.length ? (a.window_days ? t("chMeta", { n: a.window_days }) : "") : local.length ? t("chMetaLocal") : "";
     const head = this._head(t("chTitle"), "plug", meta ? `<span class="meta">${esc(meta)}</span>` : "");
-    if (!sessions.length) return `${head}<div class="empty">${esc(t(this._s("lastSession") ? "chEmptyAll" : "chEmpty"))}</div>`;
+    const note = cloud.length ? "" : this._cloudNoteHtml(a);
+    if (!sessions.length) {
+      const empty = this._s("lastSession") ? t("chEmptyAll") : note ? "" : t("chEmpty");
+      return `${head}${note}${empty ? `<div class="empty">${esc(empty)}</div>` : ""}`;
+    }
     const currency = this._currency();
     const m = cloud.length ? a.month || {} : { ...(this._s("monthCost")?.attributes || {}), cost: this._v("monthCost") };
     let summary = "";
@@ -5460,7 +5477,21 @@ class LeapmotorCard extends HTMLElement {
     });
     const left = sessions.length - this._sessLimit;
     const more = left > 0 ? `<button class="more" data-act="moresessions">${esc(t("showMore", { n: Math.min(10, left) }))}</button>` : "";
-    return `${head}${summary}<div class="chrows">${rows.join("")}</div>${more}`;
+    return `${head}${note}${summary}<div class="chrows">${rows.join("")}</div>${more}`;
+  }
+
+  /** Why the Leapmotor cloud gave no charging sessions, when the integration knows. */
+  _cloudNoteHtml(a) {
+    let text = "";
+    if (a.status === "owner_only") text = this._tr("chOwnerOnly");
+    else if (a.status === "empty") text = this._tr("chNone");
+    else if (a.status === "refused") {
+      const e = a.error && typeof a.error === "object" ? a.error : {};
+      const x = e.code != null && e.code !== "" ? this._tr("chCode", { x: e.code })
+        : e.http_status != null && Number(e.http_status) !== 200 ? `HTTP ${e.http_status}` : "";
+      text = this._tr("chRefused", { x: x ? ` (${x})` : "" });
+    }
+    return text ? `<div class="chnote">${icon("cloud")}<span>${esc(text)}</span></div>` : "";
   }
 
   /** The charging sessions Home Assistant recorded, newest first, shaped like the cloud's. */

@@ -553,6 +553,8 @@ class LeapmotorDataUpdateCoordinator(DataUpdateCoordinator[dict]):
         vehicle_data["cloud_charging"] = {
             "sessions": labelled,
             "window_days": block.get("window_days"),
+            "status": block.get("status"),
+            "error": block.get("error"),
             "month": {
                 "sessions": month["sessions"],
                 "energy_kwh": round(month["energy_kwh"], 2),
@@ -682,7 +684,11 @@ class LeapmotorDataUpdateCoordinator(DataUpdateCoordinator[dict]):
                 )
             except Exception:  # noqa: BLE001 - optional data must never break polling
                 _LOGGER.warning("Leapmotor charging history could not be labelled", exc_info=True)
-                vehicle_data["cloud_charging"] = {"sessions": None, "window_days": None, "month": None}
+                block = vehicle_data.get("cloud_charging") or {}
+                vehicle_data["cloud_charging"] = {
+                    "sessions": None, "window_days": None, "month": None,
+                    "status": block.get("status"), "error": block.get("error"),
+                }
         self._analytics_store.async_delay_save(
             self._analytics.as_storage, ANALYTICS_SAVE_DELAY_SECONDS
         )

@@ -183,6 +183,7 @@ Some common tasks already have ready-made automations. Import them straight into
 | Wrong password (`code 21`) | If logging in works in the app, log out, change your password once in the app and try again. |
 | The app keeps logging you out | Try a second account that the car is shared with from your main account. |
 | A command doesn't work | Check the vehicle PIN and the shared account's permissions. |
+| The charging history has nothing from the cloud | The cloud gives it to the owner's account only, and since app 1.18.2 it may refuse it to LeapBridge. The card says which and lists the sessions recorded in Home Assistant instead. |
 | *Token is invalid* | The integration tries to log in again on its own. If the error keeps coming back, use a second account with the car shared to it. |
 | Data is out of date | Tap **Refresh** on the card. The data comes from the cloud, so there can be a short delay. |
 

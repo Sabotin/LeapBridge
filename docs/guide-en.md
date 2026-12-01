@@ -315,7 +315,10 @@ copied to every car, so set it on the intended vehicle.
   Leapmotor cloud less often than the car status (software every 6 hours,
   charging history hourly, schedules every 30 minutes) and keep their last
   value when a read fails. `leapmotor.refresh_cloud_data` reads them now.
-  The software information is only available to the owner's account.
+  The software information and the charging history are only available to
+  the owner's account; for a shared car they are not read. When the cloud
+  gives no charging history, the card says why and lists the sessions
+  recorded in Home Assistant.
 - **A year of driving** is read back from the cloud a quarter at a time, one
   step per update, so the calendar is complete after the first few updates.
 - **Trip comparison** keeps approximate trip start and end points (rounded to
@@ -543,6 +546,7 @@ state, charging, `evcc_status`, charging power/current/voltage, odometer and
 | Phone app keeps logging out | Use a second account with shared vehicle access. |
 | Stale or wrong values | Press **Refresh data**, check **Last refresh**, then run `leapmotor.export_diagnostics`. |
 | Remote control does nothing | Configure the vehicle PIN; check account and shared-car permissions. |
+| Charging history has nothing from the cloud | The cloud gives it to the owner's account only, and since app 1.18.2 it may refuse it to LeapBridge. The card says which; the *Charging sessions (cloud)* sensor has it in `status` and `error`. The sessions recorded in Home Assistant are listed instead. |
 | *Token is invalid* / *Leapmotor rejected the session* | The integration logs in again and retries on its own. If it keeps happening, the official app is probably signed in with the same account; use a second account with the car shared to it. |
 | *Leapmotor accepted the command but did not confirm the result* | The command most likely reached the car. Wait a few seconds and check its state before sending it again. |
 | *Leapmotor did not pass the command on to the car (code 137)* | Nothing changed. This answer has come while the car could not be reached. Try again while the car is awake, for example right after a drive or while it charges. |

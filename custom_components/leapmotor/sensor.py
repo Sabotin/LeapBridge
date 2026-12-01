@@ -1438,6 +1438,9 @@ SENSOR_DESCRIPTIONS: tuple[LeapmotorSensorEntityDescription, ...] = (
         extra_attrs_fn=lambda data: {
             "window_days": (data.get("cloud_charging") or {}).get("window_days"),
             "month": (data.get("cloud_charging") or {}).get("month"),
+            # Why the list is what it is: ok, empty, owner_only, refused or unavailable.
+            "status": (data.get("cloud_charging") or {}).get("status"),
+            "error": (data.get("cloud_charging") or {}).get("error"),
             # Not "sessions": that name is the session count of another sensor.
             "cloud_sessions": (data.get("cloud_charging") or {}).get("sessions") or [],
         },

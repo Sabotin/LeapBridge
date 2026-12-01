@@ -1245,7 +1245,8 @@ class LeapmotorApiClient:
                 self.get_car_picture,
                 vehicle,
             )
-            charging_daily = self._fetch_optional_read(
+            # Charging records go to the owner's account only: no read for a shared car.
+            charging_daily = None if vehicle.is_shared else self._fetch_optional_read(
                 "charging daily detail",
                 self.get_charging_daily_detail,
                 vehicle,
@@ -1419,13 +1420,19 @@ class LeapmotorApiClient:
                 fallback=software_unavailable("unavailable"),
                 denied=software_unavailable("no_permission"),
             )
-        sessions = self._cached_extra(
-            "charging_history",
-            vehicle.vin,
-            lambda: normalize_charge_records(self.get_charging_history(vehicle)),
-            ttl=CHARGING_HISTORY_TTL_SECONDS,
-            fallback=None,
-        )
+        if vehicle.is_shared:
+            # The cloud keeps the charging history for the owner's account only:
+            # an account the car is shared with gets an empty list.
+            sessions, history = None, {"status": "owner_only", "error": None}
+        else:
+            sessions = self._cached_extra(
+                "charging_history",
+                vehicle.vin,
+                lambda: normalize_charge_records(self.get_charging_history(vehicle)),
+                ttl=CHARGING_HISTORY_TTL_SECONDS,
+                fallback=None,
+            )
+            history = self._charging_history_status(sessions)
         schedules = {
             kind: self._cached_extra(
                 f"schedule_{kind}",
@@ -1444,6 +1451,7 @@ class LeapmotorApiClient:
             "cloud_charging": {
                 "sessions": sessions,
                 "window_days": CHARGING_HISTORY_DAYS,
+                **history,
             },
             "schedules": schedules,
             "permissions": decode_permissions(
@@ -1455,6 +1463,21 @@ class LeapmotorApiClient:
                 }
             ),
         }
+
+    def _charging_history_status(self, sessions: list[dict[str, Any]] | None) -> dict[str, Any]:
+        """Why the cloud's charging list is what it is, from the last read's answer.
+
+        "refused": the cloud answered the last read with an error (since app
+        1.18.2 it wants a newer signature for this endpoint); "unavailable": no
+        answer yet; "empty": it answered with no sessions; "ok" otherwise.
+        """
+        last = self.last_api_results.get("charging history") or {}
+        if last and (last.get("http_status") != 200 or last.get("code") != 0):
+            error = {key: last.get(key) for key in ("code", "message", "http_status")}
+            return {"status": "refused", "error": error}
+        if sessions is None:
+            return {"status": "unavailable", "error": None}
+        return {"status": "ok" if sessions else "empty", "error": None}
 
     def _fetch_optional_read(
         self,

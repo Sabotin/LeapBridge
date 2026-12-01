@@ -183,6 +183,7 @@ Za nekatere pogoste stvari so že pripravljene avtomatizacije. Uvoziš jih nepos
 | Napačno geslo (`code 21`) | Če prijava deluje v aplikaciji, se odjavi, enkrat spremeni geslo v aplikaciji in poskusi znova. |
 | Aplikacija te odjavlja | Poskusi z drugim računom, ki ima vozilo deljeno z glavnim računom. |
 | Ukaz ne deluje | Preveri PIN vozila in pravice deljenega računa. |
+| Zgodovina polnjenj nima ničesar iz oblaka | Oblak jo da samo lastnikovemu računu, od aplikacije 1.18.2 pa jo LeapBridgeu lahko zavrne. Kartica pove, kaj velja, in namesto nje pokaže polnjenja, zabeležena v Home Assistantu. |
 | *Token is invalid* | Integracija se poskusi samodejno znova prijaviti. Če se napaka ponavlja, uporabi drugi račun z deljenim vozilom. |
 | Podatki niso aktualni | Na kartici tapni **Osveži**. Podatki prihajajo iz oblaka, zato lahko pride do manjše zamude. |
 

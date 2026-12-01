@@ -328,6 +328,10 @@ def _coordinate(value: Any, limit: float) -> float | None:
     return round(number, 5)
 
 
+#: ``chargeType`` as the cloud sends it ("SLOW" / "FAST"); older clients documented "1" / "2".
+CHARGE_TYPES = {"1": "ac", "2": "dc", "SLOW": "ac", "FAST": "dc"}
+
+
 def normalize_charge_records(items: Any, *, limit: int = MAX_CHARGE_RECORDS) -> list[dict[str, Any]]:
     """Charging sessions the cloud recorded, newest first.
 
@@ -357,7 +361,7 @@ def normalize_charge_records(items: Any, *, limit: int = MAX_CHARGE_RECORDS) -> 
         if energy is not None and energy < 0:
             energy = None
         duration_h = (end - start) / 3600 if end is not None else None
-        raw_type = str(item.get("chargeType") or "").strip()
+        raw_type = str(item.get("chargeType") or "").strip().upper()
         lat = _coordinate(item.get("chargeStartLatitude"), 90)
         lon = _coordinate(item.get("chargeStartLongitude"), 180)
         if lat is None or lon is None:
@@ -370,7 +374,7 @@ def normalize_charge_records(items: Any, *, limit: int = MAX_CHARGE_RECORDS) -> 
                 "end_ts": end,
                 "duration_min": round(duration_h * 60, 1) if duration_h is not None else None,
                 "energy_kwh": round(energy, 2) if energy is not None else None,
-                "type": {"1": "ac", "2": "dc"}.get(raw_type),
+                "type": CHARGE_TYPES.get(raw_type),
                 "avg_power_kw": (
                     round(energy / duration_h, 1)
                     if energy is not None and duration_h and duration_h >= 0.05

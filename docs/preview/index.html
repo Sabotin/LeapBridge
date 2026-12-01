@@ -28,6 +28,7 @@
     <a href="?state=plugged&page=charging&schedule=start&paused=1">Plugged in · charge now sent (T03)</a>
     <a href="?state=parked&page=charging&prices=0&cloud=0&glitch=1">No prices, no cloud history (T03)</a>
     <a href="?state=parked&page=charging&cloud=0">Prices, no cloud history (T03)</a>
+    <a href="?state=parked&page=charging&cloud=0&cloudstatus=refused">Cloud refused the charging history</a>
     <a href="?state=parked&scene=day">Parked · day</a>
     <a href="?state=attention">Needs attention</a>
     <a href="?state=driving">Driving · too fast</a>
@@ -66,6 +67,8 @@
     const paused = q.get("paused") === "1"; // charge now was sent: the schedule is off for this charge
     const priced = q.get("prices") !== "0"; // prices=0: no price per kWh in the options, so no costs
     const cloudHistory = q.get("cloud") !== "0"; // cloud=0: the cloud keeps no charging sessions (a T03)
+    // Why the cloud gave none: owner_only (a shared account), empty, refused or unavailable.
+    const cloudStatus = cloudHistory ? "ok" : q.get("cloudstatus") || "owner_only";
     const glitch = q.get("glitch") === "1"; // glitch=1: one status with a battery level of 0 (a waking T03)
 
     /* ---------- 24 h timeline (hours ago) ---------- */
@@ -374,7 +377,8 @@
       cs(8, 12, 28, 41.2, "dc", "public_dc", null, 24.3), cs(9, 20, 148, 25.1, "ac", "home", "Home", 5.02),
       cs(13, 9, 190, 17.5, "ac", "public_ac", "Work", 7.0), cs(17, 18, 221, 38.4, "ac", "home", "Home", 7.68),
       cs(22, 21, 164, 27.9, "ac", "home", "Home", 5.58), cs(34, 13, 31, 58.7, "dc", "public_dc", null, 34.63), cs(41, 19, 176, 30.2, "ac", "home", "Home", 6.04)];
-    add("sensor.c10_cloud_charging_sessions", "cloud_charging_sessions", cloudSessions.length, { ...meta, window_days: 60,
+    add("sensor.c10_cloud_charging_sessions", "cloud_charging_sessions", ["owner_only", "refused", "unavailable"].includes(cloudStatus) ? "unknown" : cloudSessions.length, { ...meta, window_days: 60,
+      status: cloudStatus, error: cloudStatus === "refused" ? { code: 1001, message: "verify failed", http_status: 200 } : null,
       month: cloudHistory ? { sessions: 4, energy_kwh: 92.1, cost: priced ? 18.4 : null, home_energy_kwh: 74.6, public_energy_kwh: 17.5 }
         : { sessions: 0, energy_kwh: 0, cost: null, home_energy_kwh: 0, public_energy_kwh: 0 }, cloud_sessions: cloudSessions });
     /* car software, schedules, permissions, inbox */

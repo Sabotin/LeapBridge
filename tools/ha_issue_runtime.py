@@ -792,12 +792,13 @@ class IssueRuntimeTests(unittest.IsolatedAsyncioTestCase):
                 {"id": 7, "title": "Charging complete", "message": "Private message text",
                  "sendTime": 1_780_000_000_000, "readFlag": 0, "msgType": 3, "vin": VIN},
             ]), VIN)},
-            "cloud_charging": {"window_days": 60, "sessions": ce.normalize_charge_records([
+            "cloud_charging": {"window_days": 60, "status": "ok", "error": None,
+                               "sessions": ce.normalize_charge_records([
                 {"chargeGunStartTs": 1_780_000_000_000, "chargeGunEndTs": 1_780_007_200_000,
                  "chargeType": "1", "chargeInEnergy": "21.6",
                  "chargeStartLatitude": "32.87336", "chargeStartLongitude": "-117.22743"},
                 {"chargeGunStartTs": 1_780_100_000_000, "chargeGunEndTs": 1_780_101_800_000,
-                 "chargeType": "2", "chargeInEnergy": 30,
+                 "chargeType": "FAST", "chargeInEnergy": 30,
                  "chargeStartLatitude": "33.5", "chargeStartLongitude": "-117.9"},
             ])},
             "schedules": {"climate": ce.normalize_schedule([
@@ -865,6 +866,7 @@ class IssueRuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((dc["tier"], dc["cost"], dc["type"]), ("public_dc", 18.0, "dc"))
         month = sessions.attributes["month"]
         self.assertEqual(set(month), {"sessions", "energy_kwh", "cost", "home_energy_kwh", "public_energy_kwh"})
+        self.assertEqual((sessions.attributes["status"], sessions.attributes["error"]), ("ok", None))
         # Labelling the same data again (the analysis also runs between polls,
         # e.g. after a service is logged) gives the same result.
         coordinator = self.hass.data["leapmotor"][entry.entry_id]

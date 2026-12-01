@@ -277,7 +277,8 @@ Ti podatki se berejo iz Leapmotorjevega oblaka redkeje kot stanje vozila
 - **Zgodovina polnjenj:** polnjenja zadnjih 60 dni iz oblaka z energijo,
   trajanjem, povprečno močjo, krajem in stroškom po tvojih cenah. Če oblak
   polnjenj nima (opaženo pri T03), so prikazana zadnja polnjenja, zabeležena v
-  Home Assistantu, s stroškom.
+  Home Assistantu, s stroškom. Oblak da zgodovino samo lastnikovemu računu; za
+  deljen avto je integracija ne bere. Kartica pove, zakaj iz oblaka ni ničesar.
 - **Leto voženj:** razdalja in energija po dnevih za do eno leto nazaj, za
   koledar na strani *Pot*. Prebere se postopoma, v prvih nekaj posodobitvah.
 - **Urniki in dovoljenja:** *Naslednja načrtovana priprava kabine* pokaže,
@@ -338,6 +339,7 @@ Ti podatki se berejo iz Leapmotorjevega oblaka redkeje kot stanje vozila
 | Aplikacija te odjavlja | Uporabi drugi račun z deljenim vozilom. |
 | Zastarele ali napačne vrednosti | Pritisni **Osveži podatke**, preveri **Zadnja osvežitev**, nato zaženi `leapmotor.export_diagnostics`. |
 | Daljinsko upravljanje ne deluje | Nastavi PIN vozila; preveri dovoljenja računa in deljenega vozila. |
+| Zgodovina polnjenj nima ničesar iz oblaka | Oblak jo da samo lastnikovemu računu, od aplikacije 1.18.2 pa jo LeapBridgeu lahko zavrne. Kartica pove, kaj velja; senzor *Polnjenja (oblak)* ima to v `status` in `error`. Namesto nje so prikazana polnjenja, zabeležena v Home Assistantu. |
 | *Token is invalid* ali *Leapmotor je zavrnil prijavo* | Integracija se sama znova prijavi in ukaz ponovi. Če se napaka ponavlja, si najbrž v uradni aplikaciji prijavljen z istim računom. Uporabi drugi račun z deljenim vozilom. |
 | *Leapmotor je ukaz sprejel, izida pa ni potrdil* | Ukaz je verjetno že prišel do avta. Počakaj nekaj sekund in preveri stanje, preden ga pošlješ znova. |
 | *Leapmotor ukaza ni posredoval avtu (koda 137)* | Nič se ni spremenilo. Ta odgovor je prišel, ko avto ni bil dosegljiv. Poskusi znova, ko je avto buden, na primer takoj po vožnji ali med polnjenjem. |

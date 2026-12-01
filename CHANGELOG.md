@@ -4,6 +4,33 @@
 below; from this release on, HACS installs releases instead of the latest
 commit.
 
+## 0.8.2: why the charging history from the cloud is empty
+
+- **The Charging page says why the cloud has no charging sessions.** Instead
+  of *No charging sessions in the cloud yet*, the charging history now says
+  why the Leapmotor cloud gave none: it keeps the history for the owner's
+  account only, so an account the car is shared with (the setup the README
+  recommends) never gets any; it refused the read, with the code it answered;
+  or it answered with an empty list. The sessions recorded in Home Assistant
+  are listed underneath as before. The *Charging sessions (cloud)* sensor
+  carries the same as `status` (`ok`, `empty`, `owner_only`, `refused`,
+  `unavailable`) and `error`, and so do the diagnostics.
+- **No charging history reads for a shared car.** The cloud answers an
+  account the car is shared with with an empty list, so LeapBridge no longer
+  asks: neither for the hourly history nor for the last charge on every
+  update.
+- **AC or DC from the cloud's charge type.** The cloud names the charge type
+  `SLOW` or `FAST`; LeapBridge understood only the older `1` and `2`. Cloud
+  sessions came without AC or DC, and a DC session away from home was priced
+  as public AC. Both forms are understood now, and the card shows AC or DC
+  for the cloud's last charge instead of the raw value.
+- **Not yet: the newer signature.** Other Leapmotor projects report that
+  since version 1.18.2 of the Leapmotor app the cloud wants a second login
+  with a newer signature for the charging history. LeapBridge does not do
+  that yet, because that login ends the session the integration uses for
+  everything else. On the owner's account the cloud history may therefore
+  stay empty or be refused; the sessions recorded in Home Assistant cover it.
+
 ## 0.8.1: charging costs on the Charging page
 
 - **The cost is the headline.** Once a price per kWh is set, *Last session*

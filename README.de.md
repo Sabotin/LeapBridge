@@ -183,6 +183,7 @@ Für einige häufige Aufgaben gibt es fertige Automatisierungen. Importiere sie 
 | Falsches Passwort (`code 21`) | Wenn die Anmeldung in der App funktioniert: abmelden, das Passwort einmal in der App ändern und erneut versuchen. |
 | Die App meldet dich immer wieder ab | Versuche ein zweites Konto, mit dem das Auto von deinem Hauptkonto aus geteilt ist. |
 | Ein Befehl funktioniert nicht | Prüfe die Fahrzeug-PIN und die Berechtigungen des geteilten Kontos. |
+| Der Ladeverlauf hat nichts aus der Cloud | Die Cloud gibt ihn nur an das Konto des Besitzers, und seit App 1.18.2 kann sie ihn LeapBridge verweigern. Die Karte sagt, was zutrifft, und zeigt stattdessen die in Home Assistant erfassten Ladevorgänge. |
 | *Token is invalid* | Die Integration versucht von selbst, sich neu anzumelden. Wenn der Fehler immer wieder kommt, nutze ein zweites Konto, mit dem das Auto geteilt ist. |
 | Die Daten sind veraltet | Tippe auf der Karte auf **Aktualisieren**. Die Daten kommen aus der Cloud, deshalb kann es eine kurze Verzögerung geben. |
 
