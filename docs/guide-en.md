@@ -223,7 +223,7 @@ All card options are in [card.md](card.md).
 | Speed alert | Per vehicle | The *Speeding* sensor turns on above this speed (km/h). `0` uses the speed limit set in the car, if it is switched on. |
 | ABRP live data | Per vehicle | Optional. Needs only that car's ABRP *Generic* token, no API key. |
 | Low tariff | Options | Optional home low-tariff price, start/end time (e.g. 22:00–06:00) and "all day on weekends" (two-rate tariffs). Home sessions are split by time between the two prices. |
-| Charging tariffs | Options | Price per kWh for **home**, **public AC** and **public DC**. A session counts as home when it starts inside your Home zone; DC when the car reports a DC cable or charges above 22 kW. Leave 0 to skip costs. Prices apply to sessions from then on. |
+| Charging tariffs | Options | Price per kWh for **home**, **public AC** and **public DC**. A session counts as home when it starts inside your Home zone; DC when the car reports a DC cable or charges above 22 kW. Leave 0 to skip costs. A session keeps the price it was recorded with; sessions recorded before a price was set take the current one. Without any price the card's Charging page says where to enter it. |
 | Battery capacity | Per vehicle | Optional usable capacity in kWh (e.g. 69.9). Used as 100 % for battery health; leave 0 to compare with the best capacity measured. |
 | Comparison with a petrol car | Options | **Fuel price per litre**, the **consumption of a comparable petrol car** (default 6.5 l/100 km) and the **CO₂ of your electricity** (default 250 g/kWh; use about 30 for your own solar). Used for the fuel, money and CO₂ saved. Without a fuel price the litres and CO₂ are still shown. |
 

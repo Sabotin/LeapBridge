@@ -29,6 +29,7 @@ This module has no Home Assistant imports so it can be tested on its own.
 from __future__ import annotations
 
 import bisect
+import json
 import math
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, tzinfo
@@ -457,6 +458,32 @@ def price_session(
         effective = round(cost / energy, 4) if cost is not None and energy else None
         return cost, effective
     return session_cost(energy, price), (price if price and price > 0 else None)
+
+
+def price_unpriced_sessions(
+    sessions: list[dict[str, Any]], prices: dict[str, Any], tz: tzinfo
+) -> None:
+    """Price the sessions that were recorded without a price, with today's prices.
+
+    A session keeps the price it was recorded with. One recorded before a
+    price was set for its tier takes the current price (``priced_later``) and
+    follows later changes of it, so a price entered now also gives the earlier
+    charges their cost, and a mistyped price can still be corrected.
+    """
+    for session in sessions:
+        if session.get("cost") is not None and not session.get("priced_later"):
+            continue
+        if session.get("start") is None:
+            continue
+        cost, price = price_session(session, prices, tz)
+        session["cost"], session["price_kwh"] = cost, price
+        if cost is not None:
+            session["priced_later"] = True
+
+
+def _prices_key(prices: dict[str, Any], tz: tzinfo) -> str:
+    """Identity of a set of prices, to price stored sessions only when it changes."""
+    return json.dumps(prices, sort_keys=True, default=str) + f"|{tz}"
 
 
 def next_low_tariff_start(now_ts: float, band: dict[str, Any] | None, tz: tzinfo) -> float | None:
@@ -928,6 +955,8 @@ class DriveAnalytics:
 
     def __init__(self, stored: dict[str, Any] | None = None) -> None:
         self._vins: dict[str, dict[str, Any]] = {}
+        #: The prices the stored sessions of each car were last priced with.
+        self._priced_with: dict[str, str] = {}
         vins = (stored or {}).get("vins") if isinstance(stored, dict) else None
         for vin, raw in (vins or {}).items():
             if isinstance(raw, dict):
@@ -1070,6 +1099,10 @@ class DriveAnalytics:
 
         # Charging sessions.
         prices = prices or {}
+        prices_key = _prices_key(prices, tz)
+        if self._priced_with.get(vin) != prices_key:
+            price_unpriced_sessions(state["sessions"], prices, tz)
+            self._priced_with[vin] = prices_key
         sessions, ongoing_session = detect_charge_sessions(buffer)
         for session in sessions:
             if session["start"] > state["last_session_end"]:
@@ -1082,8 +1115,16 @@ class DriveAnalytics:
         state["sessions"] = state["sessions"][-MAX_SESSIONS:]
         if ongoing_session is not None:
             ongoing_session["tier"] = session_tier(ongoing_session, home)
+            # What the charge has cost so far, up to its latest reading.
+            latest = ongoing_session["start"] + (ongoing_session.get("duration_min") or 0) * 60
+            cost, price = price_session({**ongoing_session, "end": latest}, prices, tz)
+            ongoing_session.update(price_kwh=price, cost=cost)
 
         summary = self._summary(state, now_ts, tz, ongoing_trip, ongoing_session, reference_kwh)
+        # The prices per kWh in use, so the dashboard can say which one is missing.
+        summary["month_charging"]["prices"] = {
+            tier: prices.get(tier) for tier in (TIER_HOME, TIER_PUBLIC_AC, TIER_PUBLIC_DC, "home_low")
+        }
 
         # Tires: one reading per day for leak detection.
         today = _local_day(now_ts, tz).isoformat()

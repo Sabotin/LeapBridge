@@ -33,7 +33,7 @@
 - **Dejanski doseg:** doseg, izračunan iz tvoje porabe pri trenutni zunanji temperaturi, ob podatku iz avta.
 - **Pot:** leto voženj na koledarju, tvoji rekordi, eko ocena vsake vožnje, dosežki ter prihranek denarja, goriva in CO₂ v primerjavi z bencinskim avtom.
 - **Predvajanje in izvoz voženj:** predvajanje vožnje na zemljevidu in izvoz dnevnika voženj v CSV.
-- **Polnilna krivulja in zgodovina:** moč polnjenja glede na stanje baterije, opozorilo, ko avto polni počasneje kot običajno, in zgodovina polnjenj iz oblaka s krajem in stroškom.
+- **Polnilna krivulja in zgodovina:** moč polnjenja glede na stanje baterije, opozorilo, ko avto polni počasneje kot običajno, in zgodovina polnjenj iz oblaka s krajem in stroškom (ali, če je oblak nima, polnjenja, zabeležena v Home Assistantu).
 - **Programska oprema in sporočila:** obvestilo, ko Leapmotor ponudi novo različico programske opreme, z opisom novosti, ter sporočila iz aplikacije Leapmotor.
 - **Upravljanje na daljavo:** zaklepanje, prtljažnik, okna, stražarski način, polnjenje in drugo.
 - **Avtomatizacije:** pripravljene avtomatizacije, ki jih lahko uvoziš v Home Assistant.

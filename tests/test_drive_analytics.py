@@ -218,6 +218,99 @@ class ChargingTests(unittest.TestCase):
         s = self.charge(lat=46.2, lon=14.9, power=15.0, dc=True)
         self.assertEqual(s["last_session"]["tier"], "public_dc")
 
+    def charge_then_poll(self, first_prices, later_prices, *, engine=None):
+        """One home session recorded with ``first_prices``, then a poll with ``later_prices``."""
+        engine = engine or da.DriveAnalytics()
+        polls = [(T0, vehicle(T0, soc=40, kwh=27))]
+        kwh = 27.0
+        for i in range(1, 13):
+            kwh += 11.0 / 12
+            ts = T0 + i * 5 * MIN
+            polls.append((ts, vehicle(ts, soc=50, kwh=kwh, charging=True, power=11.0)))
+        ts = T0 + 13 * 5 * MIN
+        polls.append((ts, vehicle(ts, soc=55, kwh=kwh)))
+        for ts, v in polls:
+            engine.update("VIN1", v, now_ts=ts, tz=TZ, home=HOME, prices=first_prices)
+        ts = T0 + 14 * 5 * MIN
+        return engine, engine.update("VIN1", vehicle(ts, soc=55, kwh=kwh), now_ts=ts, tz=TZ,
+                                     home=HOME, prices=later_prices)
+
+    def test_a_price_set_later_prices_the_charges_before_it(self) -> None:
+        _engine, s = self.charge_then_poll(None, {"home": 0.20})
+        self.assertAlmostEqual(s["last_session"]["cost"], 2.02, places=2)
+        self.assertEqual(s["last_session"]["price_kwh"], 0.20)
+        self.assertTrue(s["last_session"]["priced_later"])
+        self.assertAlmostEqual(s["month_charging"]["cost"], 2.02, places=2)
+        self.assertAlmostEqual(s["avg_price_kwh"], 0.2, places=3)  # from the session's cost
+
+    def test_a_session_keeps_the_price_it_was_recorded_with(self) -> None:
+        _engine, s = self.charge_then_poll({"home": 0.20}, {"home": 0.30})
+        self.assertAlmostEqual(s["last_session"]["cost"], 2.02, places=2)
+        self.assertEqual(s["last_session"]["price_kwh"], 0.20)
+        self.assertNotIn("priced_later", s["last_session"])
+
+    def test_a_session_priced_later_follows_a_corrected_price(self) -> None:
+        engine, s = self.charge_then_poll(None, {"home": 2.0})  # a typo
+        self.assertAlmostEqual(s["last_session"]["cost"], 20.16, places=2)
+        ts = T0 + 15 * 5 * MIN
+        s = engine.update("VIN1", vehicle(ts, soc=55, kwh=37.08), now_ts=ts, tz=TZ, home=HOME,
+                          prices={"home": 0.20})
+        self.assertAlmostEqual(s["last_session"]["cost"], 2.02, places=2)
+        ts = T0 + 16 * 5 * MIN
+        s = engine.update("VIN1", vehicle(ts, soc=55, kwh=37.08), now_ts=ts, tz=TZ, home=HOME,
+                          prices={})
+        self.assertIsNone(s["last_session"]["cost"])
+        self.assertIsNone(s["month_charging"]["cost"])
+
+    def test_a_price_for_another_tier_leaves_the_session_without_cost(self) -> None:
+        _engine, s = self.charge_then_poll(None, {"public_dc": 0.69})
+        self.assertIsNone(s["last_session"]["cost"])
+        self.assertEqual(
+            s["month_charging"]["prices"],
+            {"home": None, "public_ac": None, "public_dc": 0.69, "home_low": None},
+        )
+
+    def test_stored_sessions_are_priced_again_after_a_restart(self) -> None:
+        engine, _s = self.charge_then_poll(None, None)
+        restored = da.DriveAnalytics(engine.as_storage())
+        ts = T0 + 15 * 5 * MIN
+        s = restored.update("VIN1", vehicle(ts, soc=55, kwh=37.08), now_ts=ts, tz=TZ, home=HOME,
+                            prices={"home": 0.20})
+        self.assertAlmostEqual(s["last_session"]["cost"], 2.02, places=2)
+
+    def test_the_charge_in_progress_has_its_cost_so_far(self) -> None:
+        engine = da.DriveAnalytics()
+        engine.update("VIN1", vehicle(T0, soc=40, kwh=27), now_ts=T0, tz=TZ, home=HOME)
+        kwh, s = 27.0, None
+        for i in range(1, 7):  # half an hour at 11 kW
+            kwh += 11.0 / 12
+            ts = T0 + i * 5 * MIN
+            s = engine.update("VIN1", vehicle(ts, soc=50, kwh=kwh, charging=True, power=11.0),
+                              now_ts=ts, tz=TZ, home=HOME, prices={"home": 0.20})
+        current = s["current_session"]
+        self.assertAlmostEqual(current["energy_kwh"], 4.58, places=2)
+        self.assertAlmostEqual(current["cost"], 0.92, places=2)
+        self.assertEqual(current["price_kwh"], 0.20)
+        self.assertIsNone(current["end"])
+
+    def test_the_charge_in_progress_uses_the_low_tariff_by_the_clock(self) -> None:
+        engine = da.DriveAnalytics()
+        start = at(10, 21, 30)  # Mon 10 Nov 2026: half an hour before the low tariff
+        engine.update("VIN1", vehicle(start, soc=40, kwh=27), now_ts=start, tz=TZ, home=HOME)
+        kwh, s = 27.0, None
+        for i in range(1, 13):  # until 22:30: half high, half low
+            kwh += 1.0
+            ts = start + i * 5 * MIN
+            s = engine.update("VIN1", vehicle(ts, soc=50, kwh=kwh, charging=True, power=12.0),
+                              now_ts=ts, tz=TZ, home=HOME, prices=TOU)
+        current = s["current_session"]
+        self.assertAlmostEqual(current["energy_kwh"], 11.0, places=2)
+        # Priced from the first charging reading (21:35) to the latest one (22:30).
+        expected = da.tou_cost(11.0, start + 5 * MIN, start + 60 * MIN, low_price=0.12,
+                               high_price=0.25, band=BAND, tz=TZ)
+        self.assertEqual(current["cost"], expected)
+        self.assertTrue(11.0 * 0.12 < expected < 11.0 * 0.25)
+
 
 class BatteryHealthTests(unittest.TestCase):
     def test_needs_three_full_charge_days(self) -> None:

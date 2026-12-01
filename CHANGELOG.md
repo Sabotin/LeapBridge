@@ -4,6 +4,37 @@
 below; from this release on, HACS installs releases instead of the latest
 commit.
 
+## 0.8.1: charging costs on the Charging page
+
+- **The cost is the headline.** Once a price per kWh is set, *Last session*
+  and *This month* on the Charging page show the cost in large type, with the
+  energy underneath. While the car charges, the first tile becomes **This
+  charge**: what the charge has taken and cost so far. *Last 24 hours* adds
+  the cost to **Charged**, and the charging history shows each session's cost
+  and the month's cost the same way.
+- **Without a price the card says how to set one.** Charging costs need a
+  price per kWh (**Leapmotor → Configure**); the default is 0, which leaves
+  every cost empty without a word. The Charging page now shows where to enter
+  it, and when the last session's tier (home, public AC or DC) has no price,
+  it names that tier. For an administrator the note opens the integration.
+  The *Charging cost this month* sensor carries the prices in use
+  (`prices`).
+- **A price set later also prices the charges before it.** A session kept the
+  price of the moment it was recorded, so sessions recorded before a price was
+  set never got a cost. They now take the current price, and they follow it
+  if it is corrected later. Sessions recorded with a price keep that price.
+- **Charging history without the cloud.** When the Leapmotor cloud keeps no
+  charging sessions (seen on a T03), the history lists the last sessions
+  recorded in Home Assistant, with their cost, instead of saying the cloud
+  has none.
+- **Last 24 hours: a reading of 0 % is left out.** A waking T03 can send one
+  status with a battery level of 0. The chart counted it as the lowest level
+  and the climb back as charged energy (*Charged +85 %* for a charge of about
+  +35 %).
+- The charge in progress (`current_session` of *Last charging session energy*)
+  carries `cost` and `price_kwh`.
+- **Card 1.3.5.**
+
 ## 0.8.0: the T03 charging schedule is a start time
 
 - **T03: the schedule editor matches the car.** The T03's charging schedule

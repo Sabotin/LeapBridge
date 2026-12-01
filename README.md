@@ -33,7 +33,7 @@
 - **Real range:** the range worked out from your own consumption at the current outside temperature, next to the car's figure.
 - **Journey:** a year of driving on a calendar, your records, an eco score for each trip, achievements, and the money, fuel and CO₂ saved compared with a petrol car.
 - **Trip replay and export:** replay a trip on the map and export the trip log as CSV.
-- **Charging curve and history:** charging power over battery level, a warning when the car charges slower than usual, and the charging history from the cloud with place and cost.
+- **Charging curve and history:** charging power over battery level, a warning when the car charges slower than usual, and the charging history from the cloud with place and cost (or, when the cloud keeps none, the sessions recorded in Home Assistant).
 - **Car software and messages:** a notice when Leapmotor offers a new software version, with the release notes, and the messages from the Leapmotor app.
 - **Remote control:** locking, trunk, windows, sentry mode, charging and more.
 - **Automations:** ready-made automations you can import into Home Assistant.

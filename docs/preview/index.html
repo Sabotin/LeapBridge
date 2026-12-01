@@ -26,6 +26,8 @@
     <a href="?state=plugged&page=charging">Plugged in · waiting for the schedule</a>
     <a href="?state=plugged&page=charging&schedule=start">Plugged in · start time only (T03)</a>
     <a href="?state=plugged&page=charging&schedule=start&paused=1">Plugged in · charge now sent (T03)</a>
+    <a href="?state=parked&page=charging&prices=0&cloud=0&glitch=1">No prices, no cloud history (T03)</a>
+    <a href="?state=parked&page=charging&cloud=0">Prices, no cloud history (T03)</a>
     <a href="?state=parked&scene=day">Parked · day</a>
     <a href="?state=attention">Needs attention</a>
     <a href="?state=driving">Driving · too fast</a>
@@ -62,6 +64,9 @@
     const waiting = scenario === "plugged"; // plugged in, the charging schedule has not started yet
     const startOnly = q.get("schedule") === "start"; // a T03: the schedule is a switch and a start time
     const paused = q.get("paused") === "1"; // charge now was sent: the schedule is off for this charge
+    const priced = q.get("prices") !== "0"; // prices=0: no price per kWh in the options, so no costs
+    const cloudHistory = q.get("cloud") !== "0"; // cloud=0: the cloud keeps no charging sessions (a T03)
+    const glitch = q.get("glitch") === "1"; // glitch=1: one status with a battery level of 0 (a waking T03)
 
     /* ---------- 24 h timeline (hours ago) ---------- */
     const events = [
@@ -88,6 +93,7 @@
       series.charging.push([t, ev.kind === "charge"]);
       series.driving.push([t, ev.kind === "drive"]);
     }
+    if (glitch) series.battery.splice(series.battery.findIndex(([t]) => t > now - 3.55 * HOUR), 0, [now - 3.55 * HOUR, 0]);
     const soc = charging ? 71.4 : 73.6;
 
     /* ---------- last 7 days (cloud daily_detail) ---------- */
@@ -197,10 +203,20 @@
     add("sensor.c10_last_trip_consumption", "last_trip_consumption_kwh_100km", recent[0].consumption_kwh_100km, u("kWh/100 km"));
     add("sensor.c10_distance_today", "trips_today_distance_km", 68.2, u("km", { trips: 2, energy_kwh: 13.1, duration_min: 108 }));
     add("sensor.c10_distance_this_month", "trips_month_distance_km", 412, u("km", { trips: 23, energy_kwh: 63.4, duration_min: 731 }));
-    add("sensor.c10_last_charging_session_energy", "last_charge_session_energy_kwh", 31.6,
-      u("kWh", { start: iso(now - 30 * HOUR), end: iso(now - 27 * HOUR), duration_min: 182, tier: "home", peak_power_kw: 11, cost: 6.32, price_kwh: 0.2, start_soc: 41, end_soc: 89, dc: false }));
-    add("sensor.c10_last_charging_session_cost", "last_charge_session_cost", 6.32, u("EUR", { device_class: "monetary" }));
-    add("sensor.c10_charging_cost_this_month", "charging_cost_month", 18.4, u("EUR", { device_class: "monetary", sessions: 4, energy_kwh: 92.1, home_energy_kwh: 74.6, public_energy_kwh: 17.5 }));
+    /* Sessions recorded by the integration, newest first (the attributes of the last session). */
+    const ls = (hoursAgo, minutes, kwh, tier, dc, peak, socs) => ({ start: iso(now - hoursAgo * HOUR), end: iso(now - hoursAgo * HOUR + minutes * MIN),
+      duration_min: minutes, energy_kwh: kwh, start_soc: socs[0], end_soc: socs[1], peak_power_kw: peak, dc, tier,
+      price_kwh: priced ? (dc ? 0.69 : tier === "home" ? 0.2 : 0.4) : null, cost: priced ? +(kwh * (dc ? 0.69 : tier === "home" ? 0.2 : 0.4)).toFixed(2) : null });
+    const recentSessions = [...(charging ? [] : [ls(3.6, 120, 20.9, "home", false, 10.8, [44, 74])]), ls(30, 182, 31.6, "home", false, 11, [41, 89]),
+      ls(96, 205, 35.9, "home", false, 10.9, [36, 88]), ls(188, 28, 41.2, "public_dc", true, 168.4, [12, 72]), ls(220, 148, 25.1, "home", false, 10.6, [50, 86])];
+    const currentSession = charging ? { start: iso(now - 1.8 * HOUR), end: null, duration_min: 108, energy_kwh: 18.7, start_soc: 44, end_soc: 71,
+      peak_power_kw: 10.9, dc: false, tier: "home", price_kwh: priced ? 0.2 : null, cost: priced ? 3.74 : null } : null;
+    const { energy_kwh: lastKwh, ...lastAttrs } = recentSessions[0];
+    add("sensor.c10_last_charging_session_energy", "last_charge_session_energy_kwh", lastKwh,
+      u("kWh", { ...lastAttrs, current_session: currentSession, recent_sessions: recentSessions }));
+    add("sensor.c10_last_charging_session_cost", "last_charge_session_cost", priced ? recentSessions[0].cost : "unknown", u("EUR", { device_class: "monetary" }));
+    const prices = priced ? { home: 0.2, public_ac: 0.4, public_dc: 0.69, home_low: null } : { home: null, public_ac: null, public_dc: null, home_low: null };
+    add("sensor.c10_charging_cost_this_month", "charging_cost_month", priced ? 18.4 : "unknown", u("EUR", { device_class: "monetary", sessions: 4, energy_kwh: 92.1, home_energy_kwh: 74.6, public_energy_kwh: 17.5, prices }));
     add("sensor.c10_charged_energy_this_month", "charged_energy_month_kwh", 92.1, u("kWh"));
     add("sensor.c10_battery_health", "battery_health_percent", 97.8, u("%", { capacity_kwh: 67.4, reference_kwh: 68.9, reference_source: "observed", samples: 21 }));
     /* stage 2/3 and extras */
@@ -218,11 +234,11 @@
     add("binary_sensor.c10_maintenance_due", "maintenance_due", "on", { ...meta, device_class: "problem", overdue: 0, due_soon: 2 });
     add("binary_sensor.c10_attention_needed", "attention_needed", attention ? "on" : "off", { ...meta, device_class: "problem", reasons: attention ? ["unlocked", "door_open", "tire_pressure"] : [] });
     add("binary_sensor.c10_tire_pressure_warning", "tire_pressure_warning", attention ? "on" : "off", { ...meta, device_class: "problem", reasons: attention ? ["rear_left_low"] : [] });
-    add("sensor.c10_driving_cost_this_month", "driving_cost_month", 12.68, u("EUR", { device_class: "monetary", today: 2.6, last_trip: 1.38, avg_price_kwh: 0.2 }));
-    add("sensor.c10_driving_cost_per_100_km", "driving_cost_per_100km", 3.08, u("EUR/100 km"));
+    add("sensor.c10_driving_cost_this_month", "driving_cost_month", priced ? 12.68 : "unknown", u("EUR", { device_class: "monetary", today: priced ? 2.6 : null, last_trip: priced ? 1.38 : null, avg_price_kwh: priced ? 0.2 : null }));
+    add("sensor.c10_driving_cost_per_100_km", "driving_cost_per_100km", priced ? 3.08 : "unknown", u("EUR/100 km"));
     add("sensor.c10_parked_battery_drain", "parked_drain_kwh_day", 0.62, u("kWh/d", { pct_per_day: 0.9, hours_observed: 21.5 }));
     add("sensor.c10_energy_to_charge_limit", "energy_to_charge_limit_kwh", charging ? 13.0 : 11.5,
-      u("kWh", { limit: 90, soc: soc, capacity_kwh: 69.9, low_tariff_now: false, cost_now: 3.25, cost_low_tariff: 1.56, saving: 1.69, next_low_tariff: iso(now + 4 * HOUR) }));
+      u("kWh", { limit: 90, soc: soc, capacity_kwh: 69.9, ...(priced ? { low_tariff_now: false, cost_now: 3.25, cost_low_tariff: 1.56, saving: 1.69, next_low_tariff: iso(now + 4 * HOUR) } : {}) }));
     add("switch.c10_sentry_mode", "sentry_mode", "off", meta);
     add("switch.c10_healthy_charging", "healthy_charging", "on", meta);
     add("button.c10_start_charging", "start_charging", "unknown", meta);
@@ -354,12 +370,13 @@
       return { start: iso(startAt.getTime()), end: iso(startAt.getTime() + minutes * MIN), duration_min: minutes, energy_kwh: kwh, type,
         avg_power_kw: +(kwh / (minutes / 60)).toFixed(1), tier, place: placeName, cost, lat: 46.05, lon: 14.5 };
     };
-    const cloudSessions = [cs(1, 18, 182, 31.6, "ac", "home", "Home", 6.32), cs(4, 19, 205, 35.9, "ac", "home", "Home", 7.18),
+    const cloudSessions = !cloudHistory ? [] : [cs(1, 18, 182, 31.6, "ac", "home", "Home", 6.32), cs(4, 19, 205, 35.9, "ac", "home", "Home", 7.18),
       cs(8, 12, 28, 41.2, "dc", "public_dc", null, 24.3), cs(9, 20, 148, 25.1, "ac", "home", "Home", 5.02),
       cs(13, 9, 190, 17.5, "ac", "public_ac", "Work", 7.0), cs(17, 18, 221, 38.4, "ac", "home", "Home", 7.68),
       cs(22, 21, 164, 27.9, "ac", "home", "Home", 5.58), cs(34, 13, 31, 58.7, "dc", "public_dc", null, 34.63), cs(41, 19, 176, 30.2, "ac", "home", "Home", 6.04)];
     add("sensor.c10_cloud_charging_sessions", "cloud_charging_sessions", cloudSessions.length, { ...meta, window_days: 60,
-      month: { sessions: 4, energy_kwh: 92.1, cost: 18.4, home_energy_kwh: 74.6, public_energy_kwh: 17.5 }, cloud_sessions: cloudSessions });
+      month: cloudHistory ? { sessions: 4, energy_kwh: 92.1, cost: priced ? 18.4 : null, home_energy_kwh: 74.6, public_energy_kwh: 17.5 }
+        : { sessions: 0, energy_kwh: 0, cost: null, home_energy_kwh: 0, public_energy_kwh: 0 }, cloud_sessions: cloudSessions });
     /* car software, schedules, permissions, inbox */
     const hasUpdate = q.get("update") !== "0";
     add("update.c10_software", "vehicle_software", hasUpdate ? "on" : "off", { ...meta, installed_version: "1.03.12",
@@ -422,6 +439,7 @@
       states: S,
       entities: E,
       devices: { "demo-c10": { name: "Leapmotor C10 (Main)" } },
+      user: { name: "Demo", is_admin: true },
       language: lang,
       locale: { language: lang },
       callWS: async (msg) => {

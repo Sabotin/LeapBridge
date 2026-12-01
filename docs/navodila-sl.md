@@ -203,7 +203,9 @@ servisu v nadzorni plošči pri postavki dvakrat tapni **Opravljeno**.
   (zobnik pri računu). Vnesi ceno na kWh za polnjenje **doma**, **javno AC** in
   **javno DC**. Polnjenje šteje kot domače, če se začne v coni *Doma*; kot DC,
   če vozilo javi kabel DC ali polni z več kot 22 kW. Pusti 0, če stroškov ne
-  želiš spremljati.
+  želiš spremljati. Polnjenje obdrži ceno, ki je veljala, ko je bilo
+  zabeleženo; polnjenja, zabeležena pred vnosom cene, dobijo trenutno ceno.
+  Brez cene stran *Polnjenje* na kartici pove, kje jo vneseš.
 - **Nizka tarifa (MT):** v istih nastavitvah vpiši ceno nizke tarife, uro
   začetka in konca (npr. 22:00–06:00) in po želji *ves dan ob vikendih*.
   Polnjenje doma se po času razdeli med nizko in visoko tarifo.
@@ -273,7 +275,9 @@ Ti podatki se berejo iz Leapmotorjevega oblaka redkeje kot stanje vozila
 - **Sporočila:** zadnjih 20 sporočil iz aplikacije Leapmotor, na kartici in v
   atributu `messages` senzorja *Neprebrana sporočila*.
 - **Zgodovina polnjenj:** polnjenja zadnjih 60 dni iz oblaka z energijo,
-  trajanjem, povprečno močjo, krajem in stroškom po tvojih cenah.
+  trajanjem, povprečno močjo, krajem in stroškom po tvojih cenah. Če oblak
+  polnjenj nima (opaženo pri T03), so prikazana zadnja polnjenja, zabeležena v
+  Home Assistantu, s stroškom.
 - **Leto voženj:** razdalja in energija po dnevih za do eno leto nazaj, za
   koledar na strani *Pot*. Prebere se postopoma, v prvih nekaj posodobitvah.
 - **Urniki in dovoljenja:** *Naslednja načrtovana priprava kabine* pokaže,

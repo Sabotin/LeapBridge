@@ -33,7 +33,7 @@
 - **Reale Reichweite:** die Reichweite aus deinem eigenen Verbrauch bei der aktuellen Außentemperatur, neben dem Wert des Autos.
 - **Reise:** ein Jahr Fahrten im Kalender, deine Rekorde, eine Eco-Wertung für jede Fahrt, Erfolge sowie das gesparte Geld, der gesparte Kraftstoff und das vermiedene CO₂ im Vergleich zu einem Benziner.
 - **Fahrten abspielen und exportieren:** eine Fahrt auf der Karte abspielen und das Fahrtenbuch als CSV exportieren.
-- **Ladekurve und Ladeverlauf:** Ladeleistung über dem Akkustand, eine Warnung, wenn das Auto langsamer lädt als üblich, und der Ladeverlauf aus der Cloud mit Ort und Kosten.
+- **Ladekurve und Ladeverlauf:** Ladeleistung über dem Akkustand, eine Warnung, wenn das Auto langsamer lädt als üblich, und der Ladeverlauf aus der Cloud mit Ort und Kosten (oder, wenn die Cloud keinen hat, die in Home Assistant erfassten Ladevorgänge).
 - **Fahrzeugsoftware und Nachrichten:** ein Hinweis, wenn Leapmotor eine neue Softwareversion anbietet, mit den Versionshinweisen, sowie die Nachrichten aus der Leapmotor-App.
 - **Fernsteuerung:** Verriegeln, Kofferraum, Fenster, Wächtermodus, Laden und mehr.
 - **Automatisierungen:** fertige Automatisierungen, die du in Home Assistant importieren kannst.

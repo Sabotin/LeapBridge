@@ -9,7 +9,7 @@
  * setup is needed. Add the card with:  type: custom:leapmotor-card
  */
 
-const CARD_VERSION = "1.3.4";
+const CARD_VERSION = "1.3.5";
 const MODULE_BASE = new URL(".", import.meta.url);
 
 /* ------------------------------------------------------------------ */
@@ -274,6 +274,10 @@ Object.assign(STRINGS.en, {
   slowSub: "{now} kW now · usually {usual} kW here",
   chTitle: "Charging history", chMeta: "last {n} days · Leapmotor cloud", chEmpty: "No charging sessions in the cloud yet.",
   chAt: "at {p}", chSessions: "{n} sessions",
+  chMetaLocal: "recorded in Home Assistant", chEmptyAll: "No charging sessions yet. They appear after the next charge.",
+  thisCharge: "This charge", soFar: "{x} so far",
+  priceNone: "To see what charging costs, enter your price per kWh: Settings → Devices & services → Leapmotor → Configure.",
+  priceTier: "{tier}: no price per kWh yet. Enter it under Settings → Devices & services → Leapmotor → Configure.",
   swTitle: "Car software", swUpToDate: "Up to date", swUpdate: "Update available", swInstalled: "Installed {v}",
   swNew: "Version {v} is ready to install in the car", swSince: "since {d}", swNotes: "What is new",
   swOwnerOnly: "The Leapmotor cloud only gives the software version to the owner's account.",
@@ -339,6 +343,10 @@ Object.assign(STRINGS.sl, {
   slowSub: "zdaj {now} kW · tukaj običajno {usual} kW",
   chTitle: "Zgodovina polnjenja", chMeta: "zadnjih {n} dni · oblak Leapmotor", chEmpty: "V oblaku še ni polnjenj.",
   chAt: "{p}", chSessions: "{n} polnjenj",
+  chMetaLocal: "zabeleženo v Home Assistantu", chEmptyAll: "Polnjenj še ni. Pokažejo se po naslednjem polnjenju.",
+  thisCharge: "To polnjenje", soFar: "{x} do zdaj",
+  priceNone: "Za ceno polnjenja vnesi svojo ceno na kWh: Nastavitve → Naprave in storitve → Leapmotor → Konfiguriraj.",
+  priceTier: "{tier}: cena na kWh še ni vnesena. Vnesi jo pod Nastavitve → Naprave in storitve → Leapmotor → Konfiguriraj.",
   swTitle: "Programska oprema avta", swUpToDate: "Posodobljeno", swUpdate: "Na voljo je posodobitev", swInstalled: "Nameščena {v}",
   swNew: "Različica {v} je pripravljena za namestitev v avtu", swSince: "od {d}", swNotes: "Kaj je novega",
   swOwnerOnly: "Oblak Leapmotor različico programske opreme pokaže samo lastnikovemu računu.",
@@ -404,6 +412,10 @@ Object.assign(STRINGS.de, {
   slowSub: "jetzt {now} kW · hier üblich {usual} kW",
   chTitle: "Ladehistorie", chMeta: "letzte {n} Tage · Leapmotor-Cloud", chEmpty: "Noch keine Ladevorgänge in der Cloud.",
   chAt: "{p}", chSessions: "{n} Ladevorgänge",
+  chMetaLocal: "in Home Assistant erfasst", chEmptyAll: "Noch keine Ladevorgänge. Sie erscheinen nach der nächsten Ladung.",
+  thisCharge: "Diese Ladung", soFar: "{x} bisher",
+  priceNone: "Für die Ladekosten deinen Preis pro kWh eintragen: Einstellungen → Geräte & Dienste → Leapmotor → Konfigurieren.",
+  priceTier: "{tier}: noch kein Preis pro kWh. Eintragen unter Einstellungen → Geräte & Dienste → Leapmotor → Konfigurieren.",
   swTitle: "Fahrzeugsoftware", swUpToDate: "Aktuell", swUpdate: "Update verfügbar", swInstalled: "Installiert {v}",
   swNew: "Version {v} kann im Auto installiert werden", swSince: "seit {d}", swNotes: "Was ist neu",
   swOwnerOnly: "Die Leapmotor-Cloud nennt die Softwareversion nur dem Konto des Besitzers.",
@@ -758,6 +770,8 @@ const esc = (value) =>
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 /** A list attribute as a list of objects, whatever arrived. */
 const objs = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : []);
+/** A number from an attribute, or null (null and "" are not 0). */
+const fnum = (value) => (value != null && value !== "" && isFinite(Number(value)) ? Number(value) : null);
 const f1 = (n) => (Math.round(n * 10) / 10).toString();
 const MIN = 60 * 1000;
 const HOUR = 60 * MIN;
@@ -1622,6 +1636,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .delta.down{color:var(--lm-amber-2);background:rgba(246,168,35,.14)}
 .sum24{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;color:var(--lm-muted);margin:0 0 12px}
 .sum24 b{color:var(--lm-text);font-weight:600}
+.sum24 b.money{color:var(--lm-amber-2)}
 .chartbox{position:relative;width:100%;flex:1;min-height:230px}
 .chartbox svg{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
 .chartbox text{font-family:var(--lm-font);font-size:12px;fill:var(--lm-muted)}
@@ -1715,6 +1730,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .schhint:empty{display:none}
 .csum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 .csum .stat b{font-size:18px}
+.stat b.money{color:var(--lm-amber-2)}
+.pricehint{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:11px 13px;border-radius:13px;font-size:13px;line-height:1.45;color:var(--lm-soft);background:rgba(246,168,35,.06);border:1px dashed rgba(246,168,35,.38)}
+.pricehint .ic{width:18px;height:18px;flex:none;color:var(--lm-amber-2);margin-top:1px}
 .cnone{margin-top:14px;padding:12px 14px;border-radius:13px;font-size:13.5px;color:var(--lm-muted);background:rgba(255,255,255,.025);border:1px dashed var(--lm-line)}
 
 /* ---------- battery & efficiency ---------- */
@@ -1956,6 +1974,7 @@ input[type=range]:focus-visible{outline:2px solid var(--lm-amber-2);outline-offs
 .sm b small{font-size:13px;font-weight:500;color:var(--lm-muted);margin-left:3px}
 .sm span{display:block;font-size:13px;color:var(--lm-muted);margin-top:3px;line-height:1.35}
 .sx{text-align:right}
+.sx b.money{display:block;font-size:14.5px;font-weight:700;margin-top:4px;white-space:nowrap}
 .pill.dc{color:#c4b5fd;background:rgba(167,139,250,.16)}
 /* ---------- software, schedules, messages ---------- */
 .notes{display:grid;gap:8px}
@@ -2811,7 +2830,7 @@ class LeapmotorCard extends HTMLElement {
       timeline: () => `${this._hist?.fetchedAt || 0}|${this._histLoading ? 1 : 0}|${this._tlLimit}`,
       routes: () => this._sig(["routes", "driveCost"]),
       curve: () => this._sig(["curve", "slowCharging", "power", "isCharging"]),
-      sessions: () => this._sig(["cloudCharging", "monthCost"]) + `|${this._sessLimit}`,
+      sessions: () => this._sig(["cloudCharging", "monthCost", "lastSession"]) + `|${this._sessLimit}`,
       software: () => this._sig(["software", "softwareVersion", "nextSchedule", "permissions"]),
       inbox: () => this._sig(["inbox"]) + `|${this._inboxLimit}|${Math.floor(Date.now() / (10 * MIN))}`,
       calendar: () => this._sig(["yearDistance"]),
@@ -3509,7 +3528,16 @@ class LeapmotorCard extends HTMLElement {
   /* ----- 24 h chart ----- */
 
   _chartSig() {
-    return `${this._tab}|${this._hist?.fetchedAt || 0}|${this._chartSize.w}x${this._chartSize.h}|${this._histLoading ? 1 : 0}`;
+    return `${this._tab}|${this._hist?.fetchedAt || 0}|${this._chartSize.w}x${this._chartSize.h}|${this._histLoading ? 1 : 0}|${this._sig(["lastSession"])}`;
+  }
+
+  /** What charging cost since a moment: the sessions recorded here that ended after it, and the one running now. */
+  _chargedCost(since) {
+    const a = this._s("lastSession")?.attributes || {};
+    const items = objs(a.recent_sessions).filter((s) => Date.parse(s.end || s.start) >= since);
+    if (a.current_session && typeof a.current_session === "object") items.push(a.current_session);
+    const costs = items.map((s) => fnum(s.cost)).filter((c) => c != null);
+    return costs.length ? costs.reduce((sum, c) => sum + c, 0) : null;
   }
 
   _maybeFetchHistory() {
@@ -3552,7 +3580,9 @@ class LeapmotorCard extends HTMLElement {
           const value = flags.has(key) ? (s === "on" ? true : s === "off" ? false : null)
             : key === "lock" ? (s === "locked" || s === "unlocked" ? s : null) : parseFloat(s);
           return [time, value];
-        }).filter(([, v]) => typeof v === "boolean" || typeof v === "string" || (typeof v === "number" && isFinite(v)));
+        }).filter(([, v]) => typeof v === "boolean" || typeof v === "string" || (typeof v === "number" && isFinite(v)))
+          // A battery level of 0 is a status without the battery's reading (a waking T03), not a level.
+          .filter(([, v]) => key !== "battery" || v > 0);
       }
     } catch (_e) {
       // Recorder disabled or websocket unavailable: show the empty state.
@@ -3608,7 +3638,11 @@ class LeapmotorCard extends HTMLElement {
     }
     const facts = [];
     if (driven >= 1) facts.push(`<span>${esc(t("drivenL"))} <b>${this._num(driven)} ${esc(this._unit("odometer", "km"))}</b></span>`);
-    if (charged >= 1) facts.push(`<span>${esc(t("chargedL"))} <b>+${this._num(charged)} %</b></span>`);
+    if (charged >= 1) {
+      const cost = this._chargedCost(h.start);
+      facts.push(`<span>${esc(t("chargedL"))} <b>+${this._num(charged)} %</b>` +
+        `${cost != null ? ` · <b class="money">${esc(this._money(cost, this._currency()))}</b>` : ""}</span>`);
+    }
     if (maxV !== minV) {
       const peak = { max: `${fmtV(maxV)} ${unit}`, tmax: this._time(new Date(tMax)), min: `${fmtV(minV)} ${unit}`, tmin: this._time(new Date(tMin)) };
       facts.push(`<span>${esc(this._tab === "power" ? t("peakOnly", peak) : t("peakLow", peak))}</span>`);
@@ -3887,31 +3921,61 @@ class LeapmotorCard extends HTMLElement {
   _chargeSummaryHtml() {
     const t = (k, v) => this._tr(k, v);
     const last = this._s("lastSession");
-    let lastE = this._v("lastSession");
+    const la = last?.attributes || {};
     const monthE = this._v("monthEnergy");
     const currency = this._unit("monthCost") || this._unit("lastSessionCost");
-    const la = last?.attributes || {};
-    let lastBits = [];
-    let lastKey = "lastSession";
-    if (lastE != null) {
+    // The charge running now, the last one recorded here, else the cloud's last charge.
+    const live = this._chargeState().charging && la.current_session && typeof la.current_session === "object" ? la.current_session : null;
+    let first = null;
+    let about = null; // the session a missing price is explained for
+    if (live) {
+      const since = Date.parse(live.start);
+      first = { key: "lastSession", label: t("thisCharge"), kwh: fnum(live.energy_kwh), cost: fnum(live.cost),
+        bits: [isFinite(since) ? t("soFar", { x: this._dur((Date.now() - since) / MIN) }) : null] };
+      about = live;
+    } else if (this._v("lastSession") != null) {
       const ended = Date.parse(la.end || la.start);
-      lastBits = [this._tierLabel(la.tier), this._money(this._v("lastSessionCost"), currency), isFinite(ended) ? this._ago(ended) : null];
+      first = { key: "lastSession", label: t("lastSession"), kwh: this._v("lastSession"), cost: this._v("lastSessionCost"),
+        bits: [this._tierLabel(la.tier), isFinite(ended) ? this._ago(ended) : null] };
+      // The session's energy is the sensor's state, not one of its attributes.
+      about = { ...la, energy_kwh: first.kwh, cost: first.cost };
     } else if (this._v("lastCharge") != null) {
-      // No session recorded here yet: fall back to the cloud's last charge.
-      lastE = this._v("lastCharge");
-      lastKey = "lastCharge";
-      lastBits = [this._s("lastCharge")?.attributes?.charge_type];
+      first = { key: "lastCharge", label: t("lastSession"), kwh: this._v("lastCharge"), cost: null,
+        bits: [this._s("lastCharge")?.attributes?.charge_type] };
     }
-    if (lastE == null && !monthE) {
-      return last || this._s("monthEnergy") ? `<div class="cnone">${esc(t("noSessions"))}</div>` : "";
+    const hint = this._priceHintHtml(about);
+    if (!first && !monthE) {
+      return last || this._s("monthEnergy") ? `<div class="cnone">${esc(t("noSessions"))}</div>${hint}` : "";
     }
+    first = first || { key: "lastSession", label: t("lastSession"), kwh: null, cost: null, bits: [] };
     const sessions = this._s("monthCost")?.attributes?.sessions;
-    const monthBits = [sessions ? t("sessionsN", { n: sessions }) : null, this._money(this._v("monthCost"), currency)].filter(Boolean);
-    const em = (bits) => (bits.filter(Boolean).length ? `<em>${esc(bits.filter(Boolean).join(" · "))}</em>` : "");
-    return `<div class="csum">
-      <div class="stat clickable" data-more="${lastKey}"><small>${esc(t("lastSession"))}</small><b>${lastE != null ? `${this._num(lastE, 1)}<span>kWh</span>` : "–"}</b>${em(lastBits)}</div>
-      <div class="stat clickable" data-more="${this._ids.monthEnergy ? "monthEnergy" : "monthCost"}"><small>${esc(t("monthCharging"))}</small><b>${monthE != null ? `${this._num(monthE, 1)}<span>kWh</span>` : "–"}</b>${em(monthBits)}</div>
-    </div>`;
+    const month = { key: this._ids.monthEnergy ? "monthEnergy" : "monthCost", label: t("monthCharging"), kwh: monthE,
+      cost: this._v("monthCost"), bits: [sessions ? t("sessionsN", { n: sessions }) : null] };
+    // With a price the cost is the headline and the energy goes underneath.
+    const stat = (x) => {
+      const bits = [x.cost != null && x.kwh != null ? `${this._num(x.kwh, 1)} kWh` : null, ...x.bits].filter(Boolean);
+      const big = x.cost != null ? `<b class="money">${esc(this._money(x.cost, currency))}</b>`
+        : `<b>${x.kwh != null ? `${this._num(x.kwh, 1)}<span>kWh</span>` : "–"}</b>`;
+      return `<div class="stat clickable" data-more="${x.key}"><small>${esc(x.label)}</small>${big}${bits.length ? `<em>${esc(bits.join(" · "))}</em>` : ""}</div>`;
+    };
+    return `<div class="csum">${stat(first)}${stat(month)}</div>${hint}`;
+  }
+
+  /** Why no cost is shown, when a missing price per kWh is the reason. */
+  _priceHintHtml(session) {
+    const prices = this._s("monthCost")?.attributes?.prices;
+    if (!prices || typeof prices !== "object") return "";
+    const set = (tier) => Number(prices[tier]) > 0;
+    let text = "";
+    if (!["home", "public_ac", "public_dc"].some(set)) {
+      text = this._tr("priceNone");
+    } else if (session && session.cost == null && session.energy_kwh != null && session.tier && !set(session.tier)) {
+      text = this._tr("priceTier", { tier: this._tierLabel(session.tier) });
+    }
+    if (!text) return "";
+    // Only an administrator can open the integration's options.
+    const admin = this._hass?.user?.is_admin === true;
+    return `<div class="pricehint${admin ? " clickable" : ""}"${admin ? ` data-act="openoptions" role="link"` : ""}>${icon("piggy")}<span>${esc(text)}</span></div>`;
   }
 
   /* ----- battery & efficiency ----- */
@@ -5364,20 +5428,24 @@ class LeapmotorCard extends HTMLElement {
 
   _sessionsHtml() {
     const t = (k, v) => this._tr(k, v);
-    const s = this._s("cloudCharging");
-    const a = s?.attributes || {};
-    const sessions = objs(a.cloud_sessions);
-    const head = this._head(t("chTitle"), "plug",
-      a.window_days ? `<span class="meta">${esc(t("chMeta", { n: a.window_days }))}</span>` : "");
-    if (!sessions.length) return `${head}<div class="empty">${esc(t("chEmpty"))}</div>`;
+    const a = this._s("cloudCharging")?.attributes || {};
+    const cloud = objs(a.cloud_sessions);
+    // Without sessions from the cloud (a T03 may have none), the ones recorded here.
+    const local = cloud.length ? [] : this._recordedSessions();
+    const sessions = cloud.length ? cloud : local;
+    const meta = !cloud.length && local.length ? t("chMetaLocal") : a.window_days ? t("chMeta", { n: a.window_days }) : "";
+    const head = this._head(t("chTitle"), "plug", meta ? `<span class="meta">${esc(meta)}</span>` : "");
+    if (!sessions.length) return `${head}<div class="empty">${esc(t(this._s("lastSession") ? "chEmptyAll" : "chEmpty"))}</div>`;
     const currency = this._currency();
-    const m = a.month || {};
+    const m = cloud.length ? a.month || {} : { ...(this._s("monthCost")?.attributes || {}), cost: this._v("monthCost") };
     let summary = "";
     if (m.sessions) {
       const shared = (m.home_energy_kwh || 0) + (m.public_energy_kwh || 0);
       const home = shared > 0 ? Math.round((m.home_energy_kwh || 0) / shared * 100) : null;
-      const bits = [t("chSessions", { n: m.sessions }), m.cost != null ? this._money(m.cost, currency) : null].filter(Boolean).join(" · ");
-      summary = `<div class="chsum"><div class="stat"><small>${esc(t("monthL"))}</small><b>${this._num(m.energy_kwh, 1)}<span>kWh</span></b><em>${esc(bits)}</em></div>` +
+      const priced = m.cost != null;
+      const bits = [priced ? `${this._num(m.energy_kwh, 1)} kWh` : null, t("chSessions", { n: m.sessions })].filter(Boolean).join(" · ");
+      const big = priced ? `<b class="money">${esc(this._money(m.cost, currency))}</b>` : `<b>${this._num(m.energy_kwh, 1)}<span>kWh</span></b>`;
+      summary = `<div class="chsum"><div class="stat"><small>${esc(t("monthL"))}</small>${big}<em>${esc(bits)}</em></div>` +
         (home != null ? `<div class="stat"><small>${esc(t("tierHome"))}</small><b>${this._num(home)}<span>%</span></b><div class="hbar"><i style="width:${home}%"></i></div></div>` : "") + `</div>`;
     }
     const rows = sessions.slice(0, this._sessLimit).map((item) => {
@@ -5388,11 +5456,28 @@ class LeapmotorCard extends HTMLElement {
       const dc = item.type === "dc";
       return `<div class="chrow"><div class="sd"><b>${esc(this._date(start))}</b><small>${isFinite(start) ? esc(this._time(start)) : ""}</small></div>` +
         `<div class="sm"><b>${item.energy_kwh != null ? this._num(item.energy_kwh, 1) : "–"}<small>kWh</small></b><span>${esc(bits.join(" · "))}</span></div>` +
-        `<div class="sx">${item.type ? `<span class="pill${dc ? " dc" : ""}">${dc ? "DC" : "AC"}</span>` : ""}${item.cost != null ? `<small>${esc(this._money(item.cost, currency))}</small>` : ""}</div></div>`;
+        `<div class="sx">${item.type ? `<span class="pill${dc ? " dc" : ""}">${dc ? "DC" : "AC"}</span>` : ""}${item.cost != null ? `<b class="money">${esc(this._money(item.cost, currency))}</b>` : ""}</div></div>`;
     });
     const left = sessions.length - this._sessLimit;
     const more = left > 0 ? `<button class="more" data-act="moresessions">${esc(t("showMore", { n: Math.min(10, left) }))}</button>` : "";
     return `${head}${summary}<div class="chrows">${rows.join("")}</div>${more}`;
+  }
+
+  /** The charging sessions Home Assistant recorded, newest first, shaped like the cloud's. */
+  _recordedSessions() {
+    return objs(this._s("lastSession")?.attributes?.recent_sessions).filter((item) => item.start).map((item) => {
+      const energy = fnum(item.energy_kwh), minutes = fnum(item.duration_min);
+      return {
+        start: item.start,
+        duration_min: minutes,
+        energy_kwh: energy,
+        avg_power_kw: energy != null && minutes != null && minutes >= 3 ? energy / (minutes / 60) : null,
+        type: item.dc === true ? "dc" : item.dc === false ? "ac" : null,
+        tier: item.tier,
+        place: null,
+        cost: fnum(item.cost),
+      };
+    });
   }
 
   /* ----- car software, schedules, permissions ----- */
@@ -5987,6 +6072,12 @@ class LeapmotorCard extends HTMLElement {
     if (act === "limit") return this._bumpLimit(Number(el.dataset.delta) || 0);
     if (act === "limitset") return this._confirmLimit();
     if (act === "limitcancel") return this._cancelLimit();
+    if (act === "openoptions") {
+      // The integration's page, where Configure holds the prices per kWh.
+      history.pushState(null, "", "/config/integrations/integration/leapmotor");
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+      return;
+    }
     if (act && act.startsWith("sched")) {
       // A time field that still has the focus would hold back the redraw.
       const focused = this.shadowRoot.activeElement;
